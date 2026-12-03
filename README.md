@@ -1,2 +1,11 @@
 # Home Gym PWA
-Upload the contents of this folder to a GitHub repository root. In Settings > Pages select Deploy from a branch, main, / (root), then Save. Open the resulting HTTPS URL in Android Chrome and choose Install app or Add to Home screen. Visit online once to cache assets. No backend. For local testing run `python -m http.server 8000` and open localhost:8000. Phone installation requires HTTPS. Edit routine.js to change workouts; bump CACHE in sw.js for deployments. History is stored on this device/browser only; export regularly. Exercise drawings are simplified schematic cues, not validated technique demonstrations. Tuesday–Saturday schedule, two sets, conservative initial loads; Sunday/Monday rest. This is not medical clearance. 
+No-build, single-page PWA (index.html, app.js, routine.js, sw.js), deployed with GitHub Pages from `main` / root. All data lives in this browser's localStorage. Use Export regularly.
+
+- **Schedule:** Monday–Friday, Saturday/Sunday rest. Edit `routine.js` to change workouts (it documents the image/guide key system).
+- **Exercise pictures:** Everkinetic diagrams from Wikimedia Commons (CC BY-SA 3.0) in `img/`. Exercises without a diagram link to an external step-by-step guide.
+- **Progression:** once every set of an exercise is ticked, +/- buttons adjust that exercise's weight (0.5 kg steps) or reps for next time. Stored per exercise name.
+- **Nightly check-in:** weight, blood sugar and a daily log, shown in History.
+- **Deploying:** bump `CACHE` in `sw.js` on every change, or installed copies keep the old files.
+- **Local testing:** `python -m http.server 8000`, then open localhost:8000.
+
+This is not medical clearance.
