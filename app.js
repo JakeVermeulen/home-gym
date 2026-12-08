@@ -69,7 +69,7 @@ function render(){
     let rBtns=t.hasR?`<button data-adj="${i}" data-k="r" data-d="-1">− 1 REP</button><button data-adj="${i}" data-k="r" data-d="1">+ 1 REP</button>`:'';
     return `<details class="card" data-ex-wrap="${i}" ${isOpen?'open':''}><summary><h2>${i+1}. ${e[0]}${exDone?' ✓':''}</h2></summary>${art(e[5])}
 <div class="big">${t.load}</div><p>${t.plates}</p><div class="big">${t.reps}</div><p>${e[4]}</p>
-${changed?`<small>Started at: ${t.base}, ${e[3]}</small>`:''}
+${changed?`<small>Plan: ${t.base}, ${e[3]}</small><button class="wide" data-reset="${i}">RESET TO PLAN</button>`:''}
 <div class="row">${Array.from({length:sets},(_,j)=>`<button data-ex="${i}" data-set="${j}" class="${log.sets[i+'-'+j]?'done':''}">${log.sets[i+'-'+j]?'✓ ':''}${sets===1?'COMPLETE':'SET '+(j+1)}</button>`).join('')}</div>
 <label>Actual load / reps / effort<input data-note="${i}" value="${esc(log.notes[i]||'')}" placeholder="e.g. 15 kg each, 12 reps, 7/10"></label>
 ${exDone&&(wBtns||rBtns)?`<div class="prog"><p>Adjust next time's target${t.hasW?' (weight goes to the next load your plates can make)':''}:</p>${wBtns?`<div class="row">${wBtns}</div>`:''}${rBtns?`<div class="row">${rBtns}</div>`:''}</div>`:''}</details>`}).join('');
@@ -79,6 +79,8 @@ ${exDone&&(wBtns||rBtns)?`<div class="prog"><p>Adjust next time's target${t.hasW
 $('days').onclick=e=>{if(e.target.dataset.day!==undefined){day=+e.target.dataset.day;openState={};render()}};
 $('app').addEventListener('click',e=>{let s=e.target.closest('summary');if(s){let d=s.closest('details');if(d&&d.dataset.exWrap!==undefined)setTimeout(()=>{openState[+d.dataset.exWrap]=d.open},0)}});
 $('app').onclick=e=>{
+  let rs=e.target.closest('[data-reset]');
+  if(rs){delete (data.progress||{})[routine[day][1][+rs.dataset.reset][0]];save();render();return}
   let b=e.target.closest('[data-adj]');
   if(b){let ex=routine[day][1][+b.dataset.adj],p=(data.progress||={})[ex[0]]||={},t=target(ex);
     if(b.dataset.k==='w'){p.kg=+b.dataset.to;delete p.w}
@@ -117,8 +119,10 @@ const CHECKIN_HEAD=['Key','Date','Weight','Blood sugar','Log','Updated'];
 function queueExercise(k,i){
   let dow=new Date(k+'T12:00:00').getDay(),r=routine[dow],e=r?.[1][i],log=data[k];if(!e||!log)return;
   // Use the target as it was when this day's exercise was first logged, not a later
-  // "next time" adjustment. (Logs from before this existed fall back to today's target.)
-  let t=log.targets?.[i]||target(e),sets=nSets(e),done=Array.from({length:sets},(_,j)=>log.sets[i+'-'+j]).filter(Boolean).length;
+  // "next time" adjustment.
+  // Logs from before targets were recorded (pre-2026-12-08 update) get blank targets:
+  // today's target would wrongly look like what was lifted then.
+  let t=log.targets?.[i]||{load:'',plates:'',reps:''},sets=nSets(e),done=Array.from({length:sets},(_,j)=>log.sets[i+'-'+j]).filter(Boolean).length;
   sync.queue[`w ${k} ${i}`]={sheet:'Workouts',header:WORKOUT_HEAD,row:[`${k} #${i+1}`,k,names[dow],r[0],log.names?.[i]||e[0],t.load,t.plates||'',t.reps,done,sets,log.notes[i]||'',new Date().toISOString()]};
   saveSync();scheduleFlush();
 }
