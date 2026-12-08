@@ -132,15 +132,14 @@ async function flush(){
   let items=Object.entries(sync.queue);if(!items.length)return syncStatus();
   flushing=true;
   // text/plain POST is a "simple" request: no CORS preflight, which Apps Script can't answer.
-  // Its reply (after Google's redirect) is normally readable, so a wrong key is reported.
-  // If the reply can't be read, fall back to no-cors: sent, but unconfirmed.
+  // A working "Anyone" web app's reply is readable, so only a {ok:true} reply counts as
+  // sent; anything else keeps the rows queued and says why.
   let opts={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:sync.key||'',items:items.map(x=>x[1])})},sent=false;
-  try{let res=await (await fetch(sync.url,opts)).json();
+  if(!navigator.onLine)sync.err='Offline, will send when back online.';
+  else try{let res=await (await fetch(sync.url,opts)).json();
     if(res.ok)sent=true;
     else sync.err={'bad-key':'Secret key doesn’t match the script’s key.','no-key-set':'The script has no key yet: run setup() in Apps Script.'}[res.error]||('Sheet error: '+res.error);
-  }catch{
-    try{await fetch(sync.url,{...opts,mode:'no-cors'});sent=true}catch{sync.err='Could not reach Google, will retry.'}
-  }
+  }catch{sync.err='No reply from the sheet script. Check the deployment: Web app, access “Anyone”, then Deploy a new version.'}
   if(sent){for(let [k,v] of items)if(sync.queue[k]===v)delete sync.queue[k];sync.last=Date.now();sync.err=''}
   flushing=false;saveSync();syncStatus();
   if(Object.keys(sync.queue).length&&!sync.err)scheduleFlush();
