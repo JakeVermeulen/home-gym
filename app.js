@@ -145,9 +145,14 @@ async function flush(){
   if(Object.keys(sync.queue).length&&!sync.err)scheduleFlush();
 }
 function syncStatus(){let n=Object.keys(sync.queue).length;
-  $('sync-status').textContent=!sync.url?'Not connected.':(sync.err||(n?n+' change(s) waiting to send.':'Up to date.'))+(sync.last?' Last sent '+new Date(sync.last).toLocaleString()+'.':'')}
+  $('sync-status').textContent=!sync.url?'Not connected.':(sync.err||(n?n+' change(s) waiting to send.':'Up to date.'))+(sync.last?' Last sent '+new Date(sync.last).toLocaleString()+'.':'')+(sync.err&&/key/i.test(sync.err)?keyHint():'')}
 $('sync-url').value=sync.url||'';$('sync-key').value=sync.key||'';
-$('sync-save').onclick=()=>{let u=$('sync-url').value.trim(),k=$('sync-key').value.trim();
+// Pasted keys often carry extras (chat timestamps, "Secret key for the app:", invisible
+// formatting characters). setup() keys are 64 hex chars, so pull that out if present;
+// otherwise strip whitespace and zero-width/formatting characters.
+const cleanKey=s=>(s.match(/[0-9a-f]{64}/i)?.[0]||s.replace(/[\s​-‏‪-‮⁠-⁤﻿]/g,''));
+const keyHint=()=>sync.key?` Key in use: ${sync.key.slice(0,4)}…${sync.key.slice(-4)} (${sync.key.length} characters).`:'';
+$('sync-save').onclick=()=>{let u=$('sync-url').value.trim(),k=cleanKey($('sync-key').value);$('sync-key').value=k;
   if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('sync-status').textContent='That doesn’t look like an Apps Script web app URL (…/macros/s/…/exec).';return}
   if(u&&!k){$('sync-status').textContent='Paste the secret key from Apps Script too.';return}
   sync.url=u;sync.key=k;sync.err='';saveSync();flush()};
